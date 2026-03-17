@@ -30,7 +30,8 @@ suisui/
     ├── __init__.py
     ├── fetcher.py               # 抓取热门帖子 ✅
     ├── generator.py             # AI 生成回复 ✅
-    ├── poster.py                # 自动发布 ✅ (API待接入)
+    ├── poster.py                # 自动发布 ✅
+    ├── mock_twitter.py          # 本地 Mock Twitter API ✅
     └── analyzer.py              # 热度分析筛选
 ```
 
