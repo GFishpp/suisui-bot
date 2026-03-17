@@ -13,7 +13,7 @@
 ## 技术栈
 - Python 3.10+
 - RapidAPI (X API 替代方案，用于抓取)
-- OpenAI (AI 回复生成)
+- OpenAI / **Kimi K2.5** / 兼容 OpenAI 格式的 API (AI 回复生成)
 - Twitter API v2 (用于发布回复)
 
 ## 项目结构
@@ -47,8 +47,27 @@ pip install -r requirements.txt
 cp config/settings.example.yaml config/settings.yaml
 # 编辑 config/settings.yaml，填入：
 # - RapidAPI Key (X 数据源，用于抓取)
-# - OpenAI API Key (AI 回复生成)
+# - OpenAI API Key 或 Kimi API Key (AI 回复生成)
 # - Twitter API 凭证 (用于发布回复，可选)
+```
+
+#### AI 模型选择
+
+支持任何兼容 OpenAI API 格式的服务：
+
+**OpenAI:**
+```yaml
+openai:
+  api_key: "sk-your-openai-key"
+  model: "gpt-4o-mini"
+```
+
+**Kimi K2.5 (月之暗面) - 推荐中文场景:**
+```yaml
+openai:
+  api_key: "sk-your-kimi-key"           # 从 https://platform.moonshot.cn/ 获取
+  model: "kimi-k2.5"                     # 或 "kimi-latest"
+  base_url: "https://api.moonshot.cn/v1"
 ```
 
 ### 3. 测试运行

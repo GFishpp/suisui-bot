@@ -86,6 +86,7 @@ class ReplyGenerator:
     def __init__(
         self, 
         api_key: Optional[str] = None,
+        base_url: Optional[str] = None,
         model: str = "gpt-4o-mini",
         style: ReplyStyle = ReplyStyle.MIXED,
         temperature: float = 0.9,
@@ -95,7 +96,8 @@ class ReplyGenerator:
         初始化生成器
         
         Args:
-            api_key: OpenAI API Key，默认从环境变量 OPENAI_API_KEY 读取
+            api_key: OpenAI API Key（或 Kimi API Key）
+            base_url: 自定义 API 基础 URL（如 Kimi: https://api.moonshot.cn/v1）
             model: 使用的模型
             style: 回复风格
             temperature: 创造性程度 (0-2)
@@ -103,9 +105,15 @@ class ReplyGenerator:
         """
         self.api_key = api_key or os.getenv("OPENAI_API_KEY")
         if not self.api_key:
-            raise ValueError("需要提供 OpenAI API Key")
+            raise ValueError("需要提供 API Key")
         
-        self.client = OpenAI(api_key=self.api_key)
+        # 支持自定义 base_url（用于 Kimi 等兼容 OpenAI 格式的 API）
+        if base_url:
+            self.client = OpenAI(api_key=self.api_key, base_url=base_url)
+            logger.info(f"使用自定义 API 地址: {base_url}")
+        else:
+            self.client = OpenAI(api_key=self.api_key)
+        
         self.model = model
         self.style = style
         self.temperature = temperature
@@ -333,6 +341,7 @@ def create_generator_from_config(config_path: str = "config/settings.yaml") -> R
     
     return ReplyGenerator(
         api_key=openai_config.get('api_key'),
+        base_url=openai_config.get('base_url'),
         model=openai_config.get('model', 'gpt-4o-mini'),
         style=style_map.get(suisui_config.get('style', 'mixed'), ReplyStyle.MIXED)
     )

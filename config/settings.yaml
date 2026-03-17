@@ -1,0 +1,39 @@
+# 碎碎项目测试配置 - 支持 OpenAI / Kimi
+
+rapidapi:
+  key: "TEST_KEY_MOCK_MODE"
+  host: "twitter-api45.p.rapidapi.com"
+
+# AI 回复生成配置
+# 支持 OpenAI、Kimi（月之暗面）、Azure 等兼容 OpenAI 格式的 API
+openai:
+  # 方式1: OpenAI
+  # api_key: "sk-your-openai-key"
+  # model: "gpt-4o-mini"
+  # base_url: ""  # OpenAI 不需要 base_url
+  
+  # 方式2: Kimi K2.5（推荐中文场景）
+  api_key: "sk-your-kimi-key"           # 从 https://platform.moonshot.cn/ 获取
+  model: "kimi-k2.5"                     # 或 "kimi-latest"
+  base_url: "https://api.moonshot.cn/v1" # Kimi API 地址
+
+suisui:
+  style: "witty"
+  language: "zh"
+  safety_filter: true
+
+fetcher:
+  batch_size: 5
+  min_engagement: 10
+  interval: 300
+
+# Mock API 模式（无需 Twitter 开发者账号）
+twitter:
+  use_mock: true
+  dry_run: true
+  mock_storage_path: "data/mock_tweets.json"
+  mock_monthly_limit: 100
+  api_key: ""
+  api_secret: ""
+  access_token: ""
+  access_token_secret: ""

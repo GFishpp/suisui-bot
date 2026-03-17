@@ -8,9 +8,17 @@ rapidapi:
   host: "twitter-api45.p.rapidapi.com"  # 示例 host，根据实际 API 调整
 
 # OpenAI API 配置（用于生成回复）
+# 支持 OpenAI、Kimi、Azure 等兼容 OpenAI 格式的 API
+
 openai:
   api_key: "YOUR_OPENAI_API_KEY_HERE"
-  model: "gpt-4o-mini"  # 性价比之选，可升级到 gpt-4o
+  model: "gpt-4o-mini"           # 模型名称
+  base_url: ""                   # 自定义 API 地址（如 Kimi: https://api.moonshot.cn/v1）
+  
+  # 如果使用 Kimi（月之暗面），配置如下：
+  # api_key: "sk-your-kimi-key"
+  # model: "kimi-k2.5"           # 或 "kimi-latest"
+  # base_url: "https://api.moonshot.cn/v1"
 
 # Twitter API 配置（用于发布回复）
 # ⚠️ 注意：发布推文需要 Twitter Developer 账号
