@@ -181,12 +181,12 @@ def test_fetch():
 
 def test_generate():
     """测试回复生成功能"""
-    print("🪙 碎碎 Generator 测试\n")
+    print("SuiSui Generator Test\n")
     
     test_tweets = [
         {
             "author": "elonmusk",
-            "text": "Mars is looking nice this time of year 🚀"
+            "text": "Mars is looking nice this time of year"
         },
         {
             "author": "tech_guru",
@@ -194,7 +194,7 @@ def test_generate():
         },
         {
             "author": "foodie_lisa",
-            "text": "Just spent 3 hours making a soufflé and it collapsed. Life is pain."
+            "text": "Just spent 3 hours making a souffle and it collapsed. Life is pain."
         },
         {
             "author": "history_buff",
@@ -207,20 +207,20 @@ def test_generate():
         
         for i, tweet in enumerate(test_tweets, 1):
             print(f"\n{'─' * 60}")
-            print(f"测试 {i}/{len(test_tweets)}")
-            print(f"📝 推文: @{tweet['author']}")
+            print(f"Test {i}/{len(test_tweets)}")
+            print(f"Tweet: @{tweet['author']}")
             print(f"   {tweet['text']}")
-            print(f"\n🤖 碎碎回复:")
+            print(f"\nSuiSui Reply:")
             
             reply = generator.generate_reply(tweet['text'], tweet['author'])
-            print(f"   💬 {reply.text}")
-            print(f"   📊 [信心度: {reply.confidence:.2f} | 风格: {reply.style_used} | 安全: {'✅' if reply.safety_check_passed else '❌'}]")
+            print(f"   [Text] {reply.text}")
+            print(f"   [Score: {reply.confidence:.2f} | Style: {reply.style_used} | Safe: {'OK' if reply.safety_check_passed else 'FAIL'}]")
         
-        print(f"\n{'─' * 60}")
-        print("✅ Generator 测试完成！")
+        print("-" * 60)
+        print("Generator Test Complete!")
         
     except Exception as e:
-        print(f"❌ 错误: {e}")
+        print(f"[Error] {e}")
         print("请确保 config/settings.yaml 中配置了 OpenAI API Key")
 
 

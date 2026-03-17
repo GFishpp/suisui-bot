@@ -6,6 +6,7 @@ SuiSui Generator Module - AI 回复生成器
 import os
 import json
 import logging
+from pathlib import Path
 from typing import List, Optional, Dict, Generator
 from dataclasses import dataclass
 from enum import Enum
@@ -89,7 +90,7 @@ class ReplyGenerator:
         base_url: Optional[str] = None,
         model: str = "gpt-4o-mini",
         style: ReplyStyle = ReplyStyle.MIXED,
-        temperature: float = 0.9,
+        temperature: float = 1.0,  # Kimi 只支持 temperature=1
         max_tokens: int = 150
     ):
         """
@@ -158,17 +159,15 @@ class ReplyGenerator:
             user_prompt = self._build_prompt(tweet_text, tweet_author, context)
             
             # 调用 OpenAI API
+            # 注意：Kimi API 只支持 temperature=1, top_p=0.95
             response = self.client.chat.completions.create(
                 model=self.model,
                 messages=[
                     {"role": "system", "content": custom_prompt or self.system_prompt},
                     {"role": "user", "content": user_prompt}
                 ],
-                temperature=self.temperature,
-                max_tokens=self.max_tokens,
-                top_p=0.9,
-                frequency_penalty=0.5,  # 避免重复
-                presence_penalty=0.3    # 鼓励多样化
+                temperature=1.0,
+                max_tokens=self.max_tokens
             )
             
             reply_text = response.choices[0].message.content.strip()

@@ -7,14 +7,9 @@ rapidapi:
 # AI 回复生成配置
 # 支持 OpenAI、Kimi（月之暗面）、Azure 等兼容 OpenAI 格式的 API
 openai:
-  # 方式1: OpenAI
-  # api_key: "sk-your-openai-key"
-  # model: "gpt-4o-mini"
-  # base_url: ""  # OpenAI 不需要 base_url
-  
-  # 方式2: Kimi K2.5（推荐中文场景）
-  api_key: "sk-your-kimi-key"           # 从 https://platform.moonshot.cn/ 获取
-  model: "kimi-k2.5"                     # 或 "kimi-latest"
+  # 使用 Kimi（推荐中文场景）
+  api_key: "sk-SEwgvS7VrDdgnusUAjzcIzu6GcTRlnT5jnm2A7TO4Lp4Wzna"
+  model: "moonshot-v1-8k"                 # 稳定版本（kimi-k2.5 可能不稳定）
   base_url: "https://api.moonshot.cn/v1" # Kimi API 地址
 
 suisui:
@@ -27,13 +22,13 @@ fetcher:
   min_engagement: 10
   interval: 300
 
-# Mock API 模式（无需 Twitter 开发者账号）
+# Twitter API 配置（真实发布）
 twitter:
-  use_mock: true
-  dry_run: true
+  use_mock: false          # 使用真实 Twitter API
+  dry_run: true            # 先保持 true 测试，确认正常后再改 false
+  api_key: "ouLCO0ifFzNIY7xliHtsFw8uX"
+  api_secret: "J83pRNf35lqMqsKQjOM6y4PUw7S8DpYijP0qQWft7lEVCM4AWd"
+  access_token: "NVhLMzJXSXhKLTNCWVhKZmNhTEk6MTpjaQ"
+  access_token_secret: "-4O7GTv-_c5WfoDEjpDqIIhNfGwdTest_MP1Nv5gmonxkPjNhb"
   mock_storage_path: "data/mock_tweets.json"
   mock_monthly_limit: 100
-  api_key: ""
-  api_secret: ""
-  access_token: ""
-  access_token_secret: ""
