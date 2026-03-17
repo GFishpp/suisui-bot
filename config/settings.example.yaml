@@ -1,0 +1,74 @@
+# RapidAPI Twitter API 配置（用于抓取推文）
+# 1. 访问 https://rapidapi.com/ 注册账号
+# 2. 搜索 "Twitter" 订阅合适的 API
+# 3. 复制 API Key 到下方
+
+rapidapi:
+  key: "YOUR_RAPIDAPI_KEY_HERE"
+  host: "twitter-api45.p.rapidapi.com"  # 示例 host，根据实际 API 调整
+
+# OpenAI API 配置（用于生成回复）
+openai:
+  api_key: "YOUR_OPENAI_API_KEY_HERE"
+  model: "gpt-4o-mini"  # 性价比之选，可升级到 gpt-4o
+
+# Twitter API 配置（用于发布回复）
+# ⚠️ 注意：发布推文需要 Twitter Developer 账号
+# 1. 访问 https://developer.twitter.com/en/portal/dashboard
+# 2. 创建项目和 App
+# 3. 生成 Access Token（需要 Read and Write 权限）
+# 4. 将凭证填入下方
+
+twitter:
+  # API Key (Consumer Key)
+  api_key: "YOUR_TWITTER_API_KEY"
+  # API Secret (Consumer Secret)
+  api_secret: "YOUR_TWITTER_API_SECRET"
+  # Access Token
+  access_token: "YOUR_TWITTER_ACCESS_TOKEN"
+  # Access Token Secret
+  access_token_secret: "YOUR_TWITTER_ACCESS_TOKEN_SECRET"
+  
+  # 运行模式选择（三选一）：
+  # 
+  # 方案 A: Mock API 模式（推荐开发和测试）
+  # use_mock: true
+  # - 无需 Twitter 开发者账号
+  # - 模拟限流、延迟、互动数据
+  # - 数据持久化到本地 JSON
+  #
+  # 方案 B: 模拟模式（dry_run）
+  # dry_run: true
+  # - 只打印推文，不实际发布
+  # - 用于验证配置和查看效果
+  #
+  # 方案 C: 真实发布（谨慎！）
+  # dry_run: false
+  # use_mock: false
+  # - 推文将被真实发送到 X
+  # - 需要有效的 API 凭证
+  
+  use_mock: true        # 设为 true 启用 Mock API
+  dry_run: true         # 设为 true 启用模拟模式（仅打印不真发）
+  
+  # Mock API 配置（仅 use_mock: true 时有效）
+  mock_storage_path: "data/mock_tweets.json"  # 存储路径
+  mock_monthly_limit: 100                       # 月限额（模拟）
+
+# 碎碎人设配置
+suisui:
+  # 回复风格: witty(机智), sarcastic(sarcastic), cute(可爱), deadpool(死侍风)
+  style: "witty"
+  # 回复语言: zh(中文), en(英文), auto(自动)
+  language: "zh"
+  # 是否启用安全过滤
+  safety_filter: true
+
+# 抓取配置
+fetcher:
+  # 每次抓取多少条帖子
+  batch_size: 20
+  # 最小互动数（转发+点赞+评论）才被认为是"热门"
+  min_engagement: 100
+  # 抓取间隔（秒）
+  interval: 300
