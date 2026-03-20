@@ -273,99 +273,62 @@ class TwitterPoster:
     
     def _call_api_post(self, text: str, reply_to_tweet_id: str) -> Dict:
         """
-        【需要实现】调用 Twitter API v2 发布推文
-        
-        TODO: 此函数需要接入真实的 Twitter API
+        调用 Twitter API v2 发布推文
         
         API 端点: POST https://api.twitter.com/2/tweets
         
-        请求体示例:
-        {
-            "text": "@username 这是回复内容",
-            "reply": {
-                "in_reply_to_tweet_id": "1234567890"
-            }
-        }
-        
-        响应示例:
-        {
-            "data": {
-                "id": "9876543210",
-                "text": "@username 这是回复内容"
-            }
-        }
-        
-        错误处理:
-        - 403: 权限不足或推文过长
-        - 429: 触发限流，需要等待
-        - 503: Twitter 服务暂时不可用
-        
-        Returns:
-            包含 success 和 data/error 的字典
+        参数:
+        - text: 推文内容
+        - reply: 回复配置（in_reply_to_tweet_id）
         """
-        # ============================================================
-        # 【API 接入备注】
-        # 
-        # 当前为占位实现，需要完成以下步骤才能真实发推：
-        # 
-        # 1. 在 Twitter Developer Portal 创建项目
-        #    https://developer.twitter.com/en/portal/dashboard
-        # 
-        # 2. 创建 App 并获取凭证：
-        #    - API Key (Consumer Key)
-        #    - API Secret (Consumer Secret)
-        #    - Access Token
-        #    - Access Token Secret
-        # 
-        # 3. 确保 App 权限设置为 "Read and Write"
-        #    Settings > User authentication settings > App permissions
-        # 
-        # 4. 取消下面代码的注释并测试
-        # 
-        # 5. 注意：免费 Essential 访问级别每月限额 100 条推文
-        #    查看限额: https://developer.twitter.com/en/portal/dashboard
-        # ============================================================
+        endpoint = "https://api.twitter.com/2/tweets"
         
-        endpoint = f"{self.base_url}/tweets"
-        
+        # v2 API 使用 JSON 格式
         payload = {
-            "text": text,
-            "reply": {
+            "text": text
+        }
+        
+        # 如果是回复，添加 reply 参数
+        if reply_to_tweet_id and reply_to_tweet_id != "":
+            payload["reply"] = {
                 "in_reply_to_tweet_id": reply_to_tweet_id
             }
-        }
         
-        # 【待接入的真实 API 调用】
-        # response = requests.post(
-        #     endpoint,
-        #     auth=self.auth,
-        #     json=payload,
-        #     timeout=30
-        # )
-        # 
-        # if response.status_code == 201:
-        #     return {"success": True, "data": response.json()["data"]}
-        # elif response.status_code == 429:
-        #     # 处理限流
-        #     reset_time = int(response.headers.get("x-rate-limit-reset", 0))
-        #     wait_time = max(reset_time - int(time.time()), 0)
-        #     return {
-        #         "success": False,
-        #         "error": f"触发限流，请等待 {wait_time} 秒后重试",
-        #         "rate_limit_reset": reset_time
-        #     }
-        # else:
-        #     return {
-        #         "success": False,
-        #         "error": f"API 错误 {response.status_code}: {response.text}"
-        #     }
-        
-        # 占位返回（模拟 API 调用）
-        return {
-            "success": False,
-            "error": "API 未接入 - 请取消 _call_api_post 方法中的注释并配置凭证",
-            "note": "此函数需要真实的 Twitter API 凭证才能工作"
-        }
+        try:
+            response = requests.post(
+                endpoint,
+                auth=self.auth,
+                json=payload,  # v2 用 json 而不是 data
+                timeout=30
+            )
+            
+            if response.status_code == 201:
+                data = response.json()
+                return {
+                    "success": True,
+                    "data": {
+                        "id": str(data["data"]["id"]),
+                        "text": data["data"]["text"]
+                    }
+                }
+            elif response.status_code == 429:
+                reset_time = int(response.headers.get("x-rate-limit-reset", 0))
+                wait_time = max(reset_time - int(time.time()), 0)
+                return {
+                    "success": False,
+                    "error": f"触发限流，请等待 {wait_time} 秒后重试",
+                    "rate_limit_reset": reset_time
+                }
+            else:
+                return {
+                    "success": False,
+                    "error": f"API 错误 {response.status_code}: {response.text}"
+                }
+        except Exception as e:
+            return {
+                "success": False,
+                "error": f"请求异常: {str(e)}"
+            }
     
     def _call_mock_api(
         self,
@@ -459,15 +422,57 @@ class TwitterPoster:
                 posted_at=datetime.now()
             )
         
-        # 【需要实现】调用 API 发布独立推文
-        # 与 post_reply 类似，但不包含 reply 参数
-        return PostResult(
-            success=False,
-            tweet_id=None,
-            status=PostStatus.FAILED,
-            message="独立推文发布功能待实现",
-            posted_at=None
-        )
+        # 使用 API v2 发布独立推文
+        try:
+            endpoint = "https://api.twitter.com/2/tweets"
+            payload = {"text": text}
+            
+            response = requests.post(
+                endpoint,
+                auth=self.auth,
+                json=payload,  # v2 用 json
+                timeout=30
+            )
+            
+            if response.status_code == 201:
+                data = response.json()
+                tweet_id = str(data["data"]["id"])
+                url = f"https://twitter.com/i/web/status/{tweet_id}"
+                logger.info(f"独立推文发布成功: {url}")
+                return PostResult(
+                    success=True,
+                    tweet_id=tweet_id,
+                    status=PostStatus.SUCCESS,
+                    message="独立推文发布成功",
+                    posted_at=datetime.now(),
+                    url=url
+                )
+            elif response.status_code == 429:
+                reset_time = int(response.headers.get("x-rate-limit-reset", 0))
+                return PostResult(
+                    success=False,
+                    tweet_id=None,
+                    status=PostStatus.RATE_LIMITED,
+                    message=f"触发限流，重置时间: {reset_time}",
+                    posted_at=None
+                )
+            else:
+                return PostResult(
+                    success=False,
+                    tweet_id=None,
+                    status=PostStatus.FAILED,
+                    message=f"API 错误 {response.status_code}: {response.text}",
+                    posted_at=None
+                )
+        except Exception as e:
+            logger.error(f"独立推文发布异常: {e}")
+            return PostResult(
+                success=False,
+                tweet_id=None,
+                status=PostStatus.FAILED,
+                message=str(e),
+                posted_at=None
+            )
     
     def test_credentials(self) -> bool:
         """

@@ -262,10 +262,225 @@ class TwitterFetcher:
         return False
 
 
+class TwitterAPIFetcher:
+    """
+    使用 Twitter API v2 直接读取推文
+    支持 Bearer Token 认证（Free API 适用）
+    """
+    
+    def __init__(
+        self,
+        bearer_token: str = None,
+        api_key: str = None,
+        api_secret: str = None,
+        access_token: str = None,
+        access_token_secret: str = None
+    ):
+        """
+        初始化 Twitter API Fetcher
+        
+        支持两种方式:
+        1. Bearer Token (推荐 for Free API)
+        2. OAuth 1.0a (Consumer Key + Access Token)
+        """
+        self.base_url = "https://api.twitter.com/2"
+        self.session = requests.Session()
+        
+        # 优先使用 Bearer Token
+        if bearer_token:
+            self.session.headers.update({
+                "Authorization": f"Bearer {bearer_token}"
+            })
+            self.has_auth = True
+            logger.info("使用 Bearer Token 认证")
+        # 其次使用 OAuth 1.0a
+        elif all([api_key, api_secret, access_token, access_token_secret]):
+            try:
+                from requests_oauthlib import OAuth1
+                self.session.auth = OAuth1(
+                    api_key, api_secret, access_token, access_token_secret
+                )
+                self.has_auth = True
+                logger.info("使用 OAuth 1.0a 认证")
+            except ImportError:
+                logger.warning("requests_oauthlib 未安装")
+                self.has_auth = False
+        else:
+            logger.error("未提供认证信息")
+            self.has_auth = False
+    
+    def get_tweet_by_id(self, tweet_id: str) -> Optional[Tweet]:
+        """
+        通过推文 ID 获取推文内容
+        
+        Args:
+            tweet_id: 推文 ID
+            
+        Returns:
+            Tweet 对象，如果失败返回 None
+        """
+        if not self.has_auth:
+            logger.error("未配置认证，无法调用 Twitter API")
+            return None
+        
+        endpoint = f"{self.base_url}/tweets/{tweet_id}"
+        params = {
+            "tweet.fields": "created_at,public_metrics,author_id",
+            "expansions": "author_id",
+            "user.fields": "username"
+        }
+        
+        try:
+            logger.info(f"获取推文: {tweet_id}")
+            response = self.session.get(endpoint, params=params, timeout=30)
+            
+            if response.status_code == 200:
+                data = response.json()
+                return self._parse_api_v2_tweet(data)
+            elif response.status_code == 403:
+                logger.error("API 权限不足，可能需要升级订阅")
+                return None
+            elif response.status_code == 404:
+                logger.error(f"推文不存在: {tweet_id}")
+                return None
+            else:
+                logger.error(f"API 错误: {response.status_code} - {response.text}")
+                return None
+                
+        except Exception as e:
+            logger.error(f"获取推文失败: {e}")
+            return None
+    
+    def _parse_api_v2_tweet(self, data: Dict) -> Optional[Tweet]:
+        """
+        解析 Twitter API v2 返回的数据
+        """
+        try:
+            tweet_data = data.get("data", {})
+            includes = data.get("includes", {})
+            users = includes.get("users", [])
+            
+            tweet_id = tweet_data.get("id")
+            text = tweet_data.get("text", "")
+            author_id = tweet_data.get("author_id", "")
+            created_at_str = tweet_data.get("created_at", "")
+            
+            # 获取作者用户名
+            author_name = "unknown"
+            for user in users:
+                if user.get("id") == author_id:
+                    author_name = user.get("username", "unknown")
+                    break
+            
+            # 解析时间
+            try:
+                created_at = datetime.fromisoformat(created_at_str.replace('Z', '+00:00'))
+            except:
+                created_at = datetime.now()
+            
+            # 获取互动数据
+            metrics = tweet_data.get("public_metrics", {})
+            retweets = metrics.get("retweet_count", 0)
+            likes = metrics.get("like_count", 0)
+            replies = metrics.get("reply_count", 0)
+            quotes = metrics.get("quote_count", 0)
+            
+            # 构建 URL
+            url = f"https://twitter.com/{author_name}/status/{tweet_id}"
+            
+            return Tweet(
+                id=str(tweet_id),
+                text=text,
+                author=author_name,
+                author_id=str(author_id),
+                created_at=created_at,
+                retweet_count=retweets,
+                like_count=likes,
+                reply_count=replies,
+                quote_count=quotes,
+                url=url
+            )
+            
+        except Exception as e:
+            logger.error(f"解析推文数据失败: {e}")
+            return None
+    
+    def get_user_tweets(
+        self,
+        username: str,
+        count: int = 10
+    ) -> List[Tweet]:
+        """
+        获取指定用户的最近推文
+        （Free API 只能获取自己的）
+        """
+        if not self.has_auth:
+            logger.error("未配置认证")
+            return []
+        
+        # 先获取用户 ID
+        user_endpoint = f"{self.base_url}/users/by/username/{username}"
+        
+        try:
+            user_response = self.session.get(user_endpoint, timeout=30)
+            if user_response.status_code != 200:
+                logger.error(f"获取用户信息失败: {user_response.status_code}")
+                return []
+            
+            user_data = user_response.json()
+            user_id = user_data.get("data", {}).get("id")
+            
+            if not user_id:
+                return []
+            
+            # 获取用户的推文
+            tweets_endpoint = f"{self.base_url}/users/{user_id}/tweets"
+            params = {
+                "max_results": min(count, 100),
+                "tweet.fields": "created_at,public_metrics"
+            }
+            
+            tweets_response = self.session.get(tweets_endpoint, params=params, timeout=30)
+            
+            if tweets_response.status_code != 200:
+                logger.error(f"获取推文失败: {tweets_response.status_code}")
+                return []
+            
+            tweets_data = tweets_response.json()
+            tweets = []
+            
+            for tweet_data in tweets_data.get("data", []):
+                try:
+                    tweet = Tweet(
+                        id=tweet_data.get("id"),
+                        text=tweet_data.get("text", ""),
+                        author=username,
+                        author_id=user_id,
+                        created_at=datetime.fromisoformat(
+                            tweet_data.get("created_at", "").replace('Z', '+00:00')
+                        ),
+                        retweet_count=tweet_data.get("public_metrics", {}).get("retweet_count", 0),
+                        like_count=tweet_data.get("public_metrics", {}).get("like_count", 0),
+                        reply_count=tweet_data.get("public_metrics", {}).get("reply_count", 0),
+                        quote_count=tweet_data.get("public_metrics", {}).get("quote_count", 0),
+                        url=f"https://twitter.com/{username}/status/{tweet_data.get('id')}"
+                    )
+                    tweets.append(tweet)
+                except Exception as e:
+                    logger.warning(f"解析单条推文失败: {e}")
+                    continue
+            
+            return tweets
+            
+        except Exception as e:
+            logger.error(f"获取用户推文失败: {e}")
+            return []
+
+
 # 便捷函数
 def create_fetcher_from_config(config_path: str = "config/settings.yaml") -> TwitterFetcher:
     """
-    从配置文件创建 Fetcher 实例
+    从配置文件创建 Fetcher 实例（RapidAPI 版本）
     """
     import yaml
     
@@ -276,6 +491,31 @@ def create_fetcher_from_config(config_path: str = "config/settings.yaml") -> Twi
     return TwitterFetcher(
         rapidapi_key=rapidapi_config['key'],
         rapidapi_host=rapidapi_config['host']
+    )
+
+
+def create_api_fetcher_from_config(config_path: str = "config/settings.yaml") -> TwitterAPIFetcher:
+    """
+    从配置文件创建 TwitterAPIFetcher 实例（使用 Twitter API v2）
+    """
+    import yaml
+    
+    with open(config_path, 'r', encoding='utf-8') as f:
+        config = yaml.safe_load(f)
+    
+    twitter_config = config.get('twitter', {})
+    
+    # 优先使用 Bearer Token
+    bearer_token = twitter_config.get('bearer_token')
+    if bearer_token:
+        return TwitterAPIFetcher(bearer_token=bearer_token)
+    
+    # 其次使用 OAuth 1.0a
+    return TwitterAPIFetcher(
+        api_key=twitter_config.get('api_key', ''),
+        api_secret=twitter_config.get('api_secret', ''),
+        access_token=twitter_config.get('access_token', ''),
+        access_token_secret=twitter_config.get('access_token_secret', '')
     )
 
 

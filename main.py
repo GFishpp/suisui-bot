@@ -226,7 +226,7 @@ def test_generate():
 
 def test_poster():
     """测试发布功能（模拟模式）"""
-    print("🪙 碎碎 Poster 测试\n")
+    print("[SuiSui] Poster Test\n")
     
     # 创建强制模拟模式的 poster
     poster = create_poster_from_config()
@@ -245,7 +245,7 @@ def test_poster():
         }
     ]
     
-    print("🔮 模拟发布测试（不会真实发推）:\n")
+    print("[Simulate] 模拟发布测试（不会真实发推）:\n")
     
     for i, test in enumerate(test_cases, 1):
         print(f"测试 {i}/{len(test_cases)}")
@@ -257,7 +257,7 @@ def test_poster():
             reply_to_username=test["reply_to_user"]
         )
         
-        print(f"结果: {'✅ 成功' if result.success else '❌ 失败'}")
+        print(f"结果: {'[OK] 成功' if result.success else '[X] 失败'}")
         print(f"说明: {result.message}")
         print(f"推文 ID: {result.tweet_id}")
         if result.url:
@@ -265,31 +265,31 @@ def test_poster():
         print()
     
     print("=" * 60)
-    print("✅ Poster 测试完成！")
+    print("[Done] Poster 测试完成！")
 
 
 def test_full():
     """测试完整流程：抓取 + 生成回复 + 模拟发布"""
-    print("🪙 碎碎完整流程测试\n")
+    print("[SuiSui] 完整流程测试\n")
     
     try:
         # 抓取
-        print("📊 Step 1: 抓取热门推文...")
+        print("[Step 1] 抓取热门推文...")
         fetcher = create_fetcher_from_config()
         
         if not fetcher.test_connection():
-            print("❌ API 连接失败，终止测试")
+            print("[X] API 连接失败，终止测试")
             return
         
         tweets = fetcher.get_trending_tweets(count=3, min_engagement=100)
-        print(f"✅ 抓到 {len(tweets)} 条推文\n")
+        print(f"[OK] 抓到 {len(tweets)} 条推文\n")
         
         # 生成回复
-        print("🤖 Step 2: 生成回复...")
+        print("[Step 2] AI 生成回复...")
         generator = create_generator_from_config()
         
         # 模拟发布
-        print("📝 Step 3: 模拟发布...")
+        print("[Step 3] 模拟发布...")
         poster = create_poster_from_config()
         poster.enable_dry_run()
         
@@ -297,23 +297,23 @@ def test_full():
             print(f"\n{'─' * 60}")
             print(f"推文 {i}: @{tweet.author}")
             print(f"内容: {tweet.text[:100]}{'...' if len(tweet.text) > 100 else ''}")
-            print(f"互动: 👍{tweet.like_count} 🔁{tweet.retweet_count}")
+            print(f"互动: [点赞]{tweet.like_count} [转发]{tweet.retweet_count}")
             
             reply = generator.generate_reply(tweet.text, tweet.author)
-            print(f"\n💬 生成回复: {reply.text}")
+            print(f"\n[回复] 生成回复: {reply.text}")
             
             post_result = poster.post_reply(
                 reply_text=reply.text,
                 reply_to_tweet_id=tweet.id,
                 reply_to_username=tweet.author
             )
-            print(f"📝 发布结果: {post_result.message}")
+            print(f"[发布] 结果: {post_result.message}")
         
         print(f"\n{'─' * 60}")
-        print("✅ 完整流程测试完成！")
+        print("[OK] 完整流程测试完成！")
         
     except Exception as e:
-        print(f"❌ 错误: {e}")
+        print(f"[X] 错误: {e}")
 
 
 def main():
