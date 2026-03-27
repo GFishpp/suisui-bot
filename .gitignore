@@ -41,3 +41,17 @@ data/
 
 # Keep example config
 !config/settings.example.yaml
+
+# Temp test/debug scripts
+test_*.py
+check_*.py
+cleanup_and_reset.py
+debug_*.py
+demo_result.txt
+reply_result.txt
+tweet_output.txt
+tweet_history.txt
+tweet_status.json
+replies_for_feishu.txt
+reply_to_gfish*.txt
+install_wsl.ps1

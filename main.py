@@ -17,6 +17,7 @@ sys.path.insert(0, str(project_root))
 from src.fetcher import create_fetcher_from_config, Tweet
 from src.generator import create_generator_from_config, GeneratedReply
 from src.poster import create_poster_from_config, PostResult
+from src.reply_monitor import create_monitor_from_config
 
 
 def run_bot(
@@ -316,9 +317,48 @@ def test_full():
         print(f"[X] 错误: {e}")
 
 
+def monitor_replies(dry_run: bool = True, tweet_count: int = 5, loop: bool = False, interval: int = 300):
+    """
+    监听自己推文的评论并自动回复
+    
+    Args:
+        dry_run: True 为模拟模式
+        tweet_count: 检查最近几条推文
+        loop: 是否循环运行
+        interval: 循环间隔（秒）
+    """
+    print("🔍 碎碎回复监听器")
+    print("=" * 60)
+    
+    try:
+        # 初始化
+        monitor = create_monitor_from_config()
+        generator = create_generator_from_config()
+        
+        # 覆盖 dry_run 设置
+        monitor.dry_run = dry_run
+        
+        if dry_run:
+            print("🔮 模拟模式（不会真实发送回复）")
+        else:
+            print("⚠️  真实模式！回复将被真实发送！")
+        
+        if loop:
+            monitor.run_loop(generator, interval_seconds=interval, tweet_count=tweet_count)
+        else:
+            monitor.run_once(generator, tweet_count=tweet_count)
+    
+    except FileNotFoundError as e:
+        print(f"❌ 配置文件错误: {e}")
+    except Exception as e:
+        print(f"❌ 运行错误: {e}")
+        import traceback
+        traceback.print_exc()
+
+
 def main():
     parser = argparse.ArgumentParser(
-        description='碎碎 - X 自动热评机器人',
+        description='碎碎 - X 自动热评机器人 + 评论自动回复',
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 示例:
@@ -326,19 +366,22 @@ def main():
   python main.py test-generate     # 测试回复生成
   python main.py test-poster       # 测试发布（模拟）
   python main.py test-full         # 测试完整流程
-  python main.py run               # 运行（模拟模式，询问确认）
-  python main.py run --live        # 运行（真实发布！谨慎！）
+  python main.py run               # 运行热评（模拟模式）
+  python main.py run --live        # 运行热评（真实发布）
+  python main.py monitor           # 监听评论并回复（模拟模式）
+  python main.py monitor --live    # 监听评论并回复（真实发布）
+  python main.py monitor --loop    # 循环监听（每5分钟检查一次）
         """
     )
     parser.add_argument(
         'command',
-        choices=['test-fetch', 'test-generate', 'test-poster', 'test-full', 'run'],
+        choices=['test-fetch', 'test-generate', 'test-poster', 'test-full', 'run', 'monitor'],
         help='命令'
     )
     parser.add_argument(
         '--live',
         action='store_true',
-        help='启用真实发布模式（仅 run 命令有效，默认模拟）'
+        help='启用真实发布模式（默认模拟）'
     )
     parser.add_argument(
         '--auto',
@@ -349,7 +392,18 @@ def main():
         '--count',
         type=int,
         default=5,
-        help='抓取推文数量（默认: 5）'
+        help='推文数量（默认: 5）'
+    )
+    parser.add_argument(
+        '--loop',
+        action='store_true',
+        help='循环监听模式（仅 monitor 命令有效）'
+    )
+    parser.add_argument(
+        '--interval',
+        type=int,
+        default=300,
+        help='循环间隔秒数（默认: 300 = 5分钟）'
     )
     
     args = parser.parse_args()
@@ -366,7 +420,14 @@ def main():
         run_bot(
             fetch_count=args.count,
             auto_post=args.auto,
-            dry_run=not args.live  # 默认模拟模式，--live 才真实发布
+            dry_run=not args.live
+        )
+    elif args.command == 'monitor':
+        monitor_replies(
+            dry_run=not args.live,
+            tweet_count=args.count,
+            loop=args.loop,
+            interval=args.interval
         )
 
 
